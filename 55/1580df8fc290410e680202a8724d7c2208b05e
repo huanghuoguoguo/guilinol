@@ -1,0 +1,38 @@
+web/src/city-upgrade/fascia-atlas.test.mjs
+  s_bebc17947f87c3::t_d81a60c6ae4152 7,57,89-97,105-156,159-169,171-172,174-186,190,192-195
+  s_bebc17947f87c3::t_758d84bed87d6d 157-158,170,173,187-189,191
+  s_bebc17947f87c3::t_0578e713c6ebb4 98-104
+web/src/city-upgrade/props.ts
+  s_bebc17947f87c3::t_005c7738e9126d 7,225-226,229-234,635,642-645,675,829,871,885
+  s_bebc17947f87c3::t_fb20e291baabca 227-228
+docs/style.md
+  s_bebc17947f87c3::t_758d84bed87d6d 153-155
+docs/testing.md
+  s_bebc17947f87c3::t_758d84bed87d6d 53
+web/src/city-upgrade/fascia-atlas.ts
+  s_bebc17947f87c3::t_48c36766189260 4,8-9,18-24,28-29,31-34,51-58,62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "551580df8fc290410e680202a8724d7c2208b05e",
+  "prompts": {},
+  "sessions": {
+    "s_bebc17947f87c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269a9-960a-78f1-92bc-8ff43f7703e6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "huanghuoguoguo <60681390+huanghuoguoguo@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_005c7738e9126d": 9,
+    "t_0578e713c6ebb4": 9,
+    "t_48c36766189260": 9,
+    "t_758d84bed87d6d": 9,
+    "t_d81a60c6ae4152": 9,
+    "t_fb20e291baabca": 9
+  }
+}
