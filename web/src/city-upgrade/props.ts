@@ -4,6 +4,7 @@ import { shareAtmosphere } from '../look/atmosphere'
 import { MAIN_DETAIL_LAYER } from '../look/mirror-layer'
 import { atmo } from '../look/time'
 import { freezeStatic } from '../static-freeze'
+import { fasciaAtlas, useHalfFascia } from './fascia-atlas'
 import {
   getCityUpgradeAnisotropy,
   getCityUpgradeIndex,
@@ -101,10 +102,6 @@ function makeUvGeom(pos: number[], nor: number[], uv: number[], idx: number[]): 
   return g
 }
 
-// The two 3840×2560 fascia atlases take 100 MB of GPU memory plus their decoded images, enough on its own for
-// iOS Safari to kill the page. Phones get the 1920×1280 copies (IDOK-481; scripts/city-upgrade/half_atlases.py).
-const FASCIA_SUFFIX = compactTextures ? '-half' : ''
-
 function readTexPixelSize(tex: THREE.Texture): [number, number] | null {
   const img = tex.image as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number } | undefined
   const w = img?.naturalWidth || img?.width || 0
@@ -112,11 +109,7 @@ function readTexPixelSize(tex: THREE.Texture): [number, number] | null {
   return w > 0 && h > 0 ? [w, h] : null
 }
 
-function loadSrgbTex(url: string, onLoad?: (tex: THREE.Texture) => void): THREE.Texture {
-  const tex = new THREE.TextureLoader().load(url, loaded => {
-    loaded.needsUpdate = true
-    onLoad?.(loaded)
-  })
+function configureSrgbTex(tex: THREE.Texture): THREE.Texture {
   tex.colorSpace = THREE.SRGBColorSpace
   tex.generateMipmaps = true
   tex.minFilter = THREE.LinearMipmapLinearFilter
@@ -132,9 +125,8 @@ interface SharedResources {
   acGeom: THREE.BufferGeometry
   acTex: THREE.CanvasTexture
   acMat: THREE.MeshStandardMaterial
-  fasciaMap: THREE.Texture
-  fasciaEmitMap: THREE.Texture
   fasciaMat: THREE.MeshStandardMaterial
+  atlas: ReturnType<typeof fasciaAtlas>
   bladeMap: THREE.Texture
   bladeMat: THREE.MeshStandardMaterial
   fasciaTexSize: [number, number] | null
@@ -217,21 +209,37 @@ function createSharedResources(
   acMat.onBeforeCompile = shader => shareAtmosphere(shader)
   acMat.customProgramCacheKey = () => 'city-upgrade-ac-v2'
 
+  const fasciaMat = new THREE.MeshStandardMaterial({
+    map: new THREE.Texture(),
+    emissive: new THREE.Color(0xffffff),
+    emissiveMap: new THREE.Texture(),
+    emissiveIntensity: 1.0,
+    roughness: 0.50,
+    metalness: 0.10,
+  })
   const res: SharedResources = {
     eavesWallsMat,
     acGeom,
     acTex,
     acMat,
-    fasciaMap: null as unknown as THREE.Texture,
-    fasciaEmitMap: null as unknown as THREE.Texture,
-    fasciaMat: null as unknown as THREE.MeshStandardMaterial,
+    fasciaMat,
+    atlas: fasciaAtlas(compactTextures, file => new THREE.ImageLoader().loadAsync(`${BASE_URL}/${file}`), (color, emit) => {
+      fasciaMat.map?.dispose()
+      fasciaMat.emissiveMap?.dispose()
+      fasciaMat.map = configureSrgbTex(new THREE.Texture(color))
+      fasciaMat.emissiveMap = configureSrgbTex(new THREE.Texture(emit))
+      fasciaMat.map.needsUpdate = true
+      fasciaMat.emissiveMap.needsUpdate = true
+      res.fasciaTexSize = [color.naturalWidth, color.naturalHeight]
+      onFasciaTexLoad?.(res.fasciaTexSize)
+    }),
     bladeMap: null as unknown as THREE.Texture,
     bladeMat: null as unknown as THREE.MeshStandardMaterial,
     fasciaTexSize: null,
     bladeTexSize: null,
     setAnisotropy(aniso: number) {
-      for (const tex of [res.fasciaMap, res.fasciaEmitMap, res.bladeMap]) {
-        if (tex && tex.anisotropy !== aniso) {
+      for (const tex of [fasciaMat.map, fasciaMat.emissiveMap, res.bladeMap]) {
+        if (tex?.image && tex.anisotropy !== aniso) {
           tex.anisotropy = aniso
           tex.needsUpdate = true
         }
@@ -240,27 +248,13 @@ function createSharedResources(
     dispose() {
       eavesWallsMat.dispose()
       acGeom.dispose(); acTex.dispose(); acMat.dispose()
-      res.fasciaMap.dispose(); res.fasciaEmitMap.dispose(); res.fasciaMat.dispose()
+      res.atlas.dispose()
+      fasciaMat.map?.dispose(); fasciaMat.emissiveMap?.dispose(); fasciaMat.dispose()
       res.bladeMap.dispose(); res.bladeMat.dispose()
     },
   }
 
-  res.fasciaMap = loadSrgbTex(`${BASE_URL}/shop-fascias${FASCIA_SUFFIX}.webp`, tex => {
-    const sz = readTexPixelSize(tex)
-    if (sz) {
-      res.fasciaTexSize = sz
-      onFasciaTexLoad?.(sz)
-    }
-  })
-  res.fasciaEmitMap = loadSrgbTex(`${BASE_URL}/shop-fascias-emit${FASCIA_SUFFIX}.webp`)
-  res.fasciaMat = new THREE.MeshStandardMaterial({
-    map: res.fasciaMap,
-    emissive: new THREE.Color(0xffffff),
-    emissiveMap: res.fasciaEmitMap,
-    emissiveIntensity: 1.0,
-    roughness: 0.50,
-    metalness: 0.10,
-  })
+  void res.atlas.select(getCityUpgradeQuality())
   res.fasciaMat.onBeforeCompile = shader => {
     shareAtmosphere(shader)
     shader.uniforms.uNight = atmo.uNight
@@ -290,13 +284,13 @@ totalEmissiveRadiance = min(vec3(0.90), totalEmissiveRadiance * (uNight * 1.06) 
   }
   res.fasciaMat.customProgramCacheKey = () => 'city-upgrade-fascias-v2'
 
-  res.bladeMap = loadSrgbTex(`${BASE_URL}/shop-blades.webp`, tex => {
+  res.bladeMap = configureSrgbTex(new THREE.TextureLoader().load(`${BASE_URL}/shop-blades.webp`, tex => {
     const sz = readTexPixelSize(tex)
     if (sz) {
       res.bladeTexSize = sz
       onBladeTexLoad?.(sz)
     }
-  })
+  }))
   res.bladeMat = new THREE.MeshStandardMaterial({ map: res.bladeMap, roughness: 0.46, metalness: 0.08 })
   res.bladeMat.onBeforeCompile = shader => {
     shareAtmosphere(shader)
@@ -636,7 +630,8 @@ function buildAcUnits(
 }
 
 function fallbackFasciaTexSize(cols: number, rows: number): [number, number] {
-  if (cols === 6 && rows === 16) return [3840, 2560]
+  // 首次建模就按目标图集预留一个像素，图片到达后可直接使用已有 UV。
+  if (cols === 6 && rows === 16) return useHalfFascia(compactTextures, getCityUpgradeQuality()) ? [1920, 1280] : [3840, 2560]
   return [cols * 384, rows * 192]
 }
 
@@ -1059,7 +1054,8 @@ export function mountCityUpgradeProps(scene: THREE.Scene) {
     root.visible = on
     if (on) lastCam.set(Infinity, Infinity, Infinity)
   })
-  const offQuality = onCityUpgradeQuality(() => {
+  const offQuality = onCityUpgradeQuality(quality => {
+    void shared?.atlas.select(quality)
     lastCam.set(Infinity, Infinity, Infinity)
   })
   const offAniso = onCityUpgradeAnisotropy(aniso => {
