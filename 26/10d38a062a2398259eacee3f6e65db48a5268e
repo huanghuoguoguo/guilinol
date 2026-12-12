@@ -1,0 +1,61 @@
+docs/perf-budget.md
+  s_bebc17947f87c3::t_8956bcfb101f8f 5-6,162-182
+  s_bebc17947f87c3::t_898ac7d3493fb2 183
+web/src/boot/render-timer.ts
+  s_bebc17947f87c3::t_0ee87cc622afd1 23,25,31
+  s_bebc17947f87c3::t_41a37bf36fddf9 17-18
+  s_bebc17947f87c3::t_0d85e31f728148 1-16,19-22,24,26-30,32-37
+web/src/main.ts
+  s_bebc17947f87c3::t_046813631a3ef0 724-728,746-747,773,777,784
+  s_bebc17947f87c3::t_e858b9f58b0e52 840-843
+web/src/ui/hud.css
+  s_bebc17947f87c3::t_046813631a3ef0 253
+web/src/boot/system-perf.ts
+  s_bebc17947f87c3::t_0ee87cc622afd1 21-24,39,84
+  s_bebc17947f87c3::t_046813631a3ef0 6,12-13,18-19
+web/src/frame-history.ts
+  s_bebc17947f87c3::t_0ee87cc622afd1 9-11,18-20,38-39
+  s_bebc17947f87c3::t_0d85e31f728148 1-2,4-8,12-17,21-37,40-45
+  s_bebc17947f87c3::t_41a37bf36fddf9 3
+web/src/boot/frame-monitor.ts
+  s_bebc17947f87c3::t_e858b9f58b0e52 25-34,52,148-150,170
+  s_bebc17947f87c3::t_41a37bf36fddf9 2,38,182
+  s_bebc17947f87c3::t_80efdede4b3d0d 1,4-6,8,21,35-36,41-43,51,54-55,64,70-76,78,93-94,111,113-114,116-117,144,147,154,172-175,183-184
+  s_bebc17947f87c3::t_0ee87cc622afd1 3,7,9-20,22-24,37,39-40,44-50,53,56-63,65-69,77,79-92,95-110,112,115,118-143,145-146,151-153,155-169,171,176-181
+web/src/ui/system-panel.ts
+  s_bebc17947f87c3::t_0ee87cc622afd1 4-6,12-13,30-31,34-37,48-49
+  s_bebc17947f87c3::t_e858b9f58b0e52 21,42
+  s_bebc17947f87c3::t_046813631a3ef0 10,20,22-27,41,43-47
+scripts/unit.mjs
+  s_bebc17947f87c3::t_e858b9f58b0e52 28
+scripts/test-frame-monitor.mjs
+  s_bebc17947f87c3::t_e18c798e165877 10,14-21,23-24,28-31,36-53,58-69,71-75,77-78,80-84,86,89-105,107-113,115-127,130-131,133-163,165-166,168-178,180-184,186,188
+  s_bebc17947f87c3::t_e14d911305b4a2 1-9,11-13,22,25-27,32-35,54-57,70,76,79,85,87-88,106,114,128-129,132,164,167,179,185,187,189-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2610d38a062a2398259eacee3f6e65db48a5268e",
+  "prompts": {},
+  "sessions": {
+    "s_bebc17947f87c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269a9-960a-78f1-92bc-8ff43f7703e6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "huanghuoguoguo <60681390+huanghuoguoguo@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_046813631a3ef0": 12,
+    "t_0d85e31f728148": 12,
+    "t_0ee87cc622afd1": 12,
+    "t_41a37bf36fddf9": 12,
+    "t_80efdede4b3d0d": 12,
+    "t_8956bcfb101f8f": 12,
+    "t_e14d911305b4a2": 12,
+    "t_e18c798e165877": 12,
+    "t_e858b9f58b0e52": 12
+  }
+}
