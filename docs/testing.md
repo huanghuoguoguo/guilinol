@@ -50,7 +50,7 @@
 | 路边停车格（附加单测） | `web/src/walk/parking-cells.ts`（下车开门期间车身留单画网格、播完换回批次记录且碰撞实体不增不漏；中途重新上车、交给共乘时撤干净；溜车挪位后原地不留实体），见 [上下车动画](mount-anim.md) | `web/src/walk/parking-cells.test.mjs` |
 | 公交站桂花装饰（附加单测，IDOK-1212） | `web/src/traffic/bus-stop-osmanthus.ts` 纯数据/算法层（固定站命中、档位与多 seed 统计、确定性掷骰与 URL 覆盖、紧凑候车亭尺寸/碰撞体/让车净空、路缘切槽与护栏避让），不依赖 three.js / 世界包 | `scripts/test-bus-stop-osmanthus.mjs`（另可单跑 `npm run test:bus-stop-osmanthus`） |
 | 公交车身位姿（附加单测） | `web/src/bus/polyline.ts` 的 `samplePose`（自行车模型：后轴沿线路、车头外摆、朝向连续、直路即线路） | `web/src/bus/axle-pose.test.mjs` |
-| 街边店招图集（附加单测） | `web/src/city-upgrade/fascia-atlas.ts`（桌面和移动端选图、相同尺寸复用、两张图解码后同步替换、忽略过期请求、失败后重试） | `web/src/city-upgrade/fascia-atlas.test.mjs` |
+| 街边店招图集（附加单测） | `web/src/city-upgrade/fascia-atlas.ts`、`props.ts`（桌面和移动端选图、成对切换、忽略过期请求、限次重试与取消、跨分片网格和 UV 复用） | `web/src/city-upgrade/fascia-atlas.test.mjs` |
 | 服务端行人（附加单测） | `lib/traffic-core/sidewalks.mjs`、`city-peds.mjs`（人行道网连通且不压车行道、自由走动、停留掉头过街、回收）与 `wire.mjs` 行人航位推算，见 [行人与非机动车核心](traffic-pedestrians.md#服务端行人) | `scripts/test-city-peds.mjs` |
 
 门槛（任一不满足则失败）：所有测试通过；每块行覆盖率 ≥ 80 %；整套耗时 < 30 s。输出末尾按块列出覆盖率。

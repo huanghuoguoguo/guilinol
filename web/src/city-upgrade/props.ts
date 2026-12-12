@@ -4,7 +4,7 @@ import { shareAtmosphere } from '../look/atmosphere'
 import { MAIN_DETAIL_LAYER } from '../look/mirror-layer'
 import { atmo } from '../look/time'
 import { freezeStatic } from '../static-freeze'
-import { fasciaAtlas, useHalfFascia } from './fascia-atlas'
+import { fasciaAtlas } from './fascia-atlas'
 import {
   getCityUpgradeAnisotropy,
   getCityUpgradeIndex,
@@ -129,14 +129,12 @@ interface SharedResources {
   atlas: ReturnType<typeof fasciaAtlas>
   bladeMap: THREE.Texture
   bladeMat: THREE.MeshStandardMaterial
-  fasciaTexSize: [number, number] | null
   bladeTexSize: [number, number] | null
   setAnisotropy(aniso: number): void
   dispose(): void
 }
 
 function createSharedResources(
-  onFasciaTexLoad?: (size: [number, number]) => void,
   onBladeTexLoad?: (size: [number, number]) => void,
 ): SharedResources {
   const eavesWallsMat = new THREE.MeshStandardMaterial({
@@ -224,18 +222,19 @@ function createSharedResources(
     acMat,
     fasciaMat,
     atlas: fasciaAtlas(compactTextures, file => new THREE.ImageLoader().loadAsync(`${BASE_URL}/${file}`), (color, emit) => {
-      fasciaMat.map?.dispose()
-      fasciaMat.emissiveMap?.dispose()
-      fasciaMat.map = configureSrgbTex(new THREE.Texture(color))
-      fasciaMat.emissiveMap = configureSrgbTex(new THREE.Texture(emit))
-      fasciaMat.map.needsUpdate = true
-      fasciaMat.emissiveMap.needsUpdate = true
-      res.fasciaTexSize = [color.naturalWidth, color.naturalHeight]
-      onFasciaTexLoad?.(res.fasciaTexSize)
+      const map = configureSrgbTex(new THREE.Texture(color))
+      const emissiveMap = configureSrgbTex(new THREE.Texture(emit))
+      map.needsUpdate = true
+      emissiveMap.needsUpdate = true
+      const oldMap = fasciaMat.map
+      const oldEmit = fasciaMat.emissiveMap
+      fasciaMat.map = map
+      fasciaMat.emissiveMap = emissiveMap
+      oldMap?.dispose()
+      oldEmit?.dispose()
     }),
     bladeMap: null as unknown as THREE.Texture,
     bladeMat: null as unknown as THREE.MeshStandardMaterial,
-    fasciaTexSize: null,
     bladeTexSize: null,
     setAnisotropy(aniso: number) {
       for (const tex of [fasciaMat.map, fasciaMat.emissiveMap, res.bladeMap]) {
@@ -629,27 +628,21 @@ function buildAcUnits(
   return { mesh: freezeStatic(inst), box }
 }
 
-function fallbackFasciaTexSize(cols: number, rows: number): [number, number] {
-  // 首次建模就按目标图集预留一个像素，图片到达后可直接使用已有 UV。
-  if (cols === 6 && rows === 16) return useHalfFascia(compactTextures, getCityUpgradeQuality()) ? [1920, 1280] : [3840, 2560]
-  return [cols * 384, rows * 192]
-}
-
 function buildShopFascias(
   shard: CityUpgradeShard,
   mat: THREE.MeshStandardMaterial,
   grid: [number, number],
-  texSize: [number, number] | null,
-): { mesh: THREE.Mesh; box: THREE.Box3; texSize: [number, number] } | null {
+): { mesh: THREE.Mesh; box: THREE.Box3 } | null {
   const list = shard.fascias ?? []
   if (!list.length) return null
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []
   const cols = Math.max(1, grid[0] || 6)
   const rows = Math.max(1, grid[1] || 16)
   const total = cols * rows
-  const usedSize = texSize ?? fallbackFasciaTexSize(cols, rows)
-  const du = 1 / Math.max(1, usedSize[0])
-  const dv = 1 / Math.max(1, usedSize[1])
+  // half_atlases.py 将每格 640×160 单独缩成 320×80。两档共用相同的 UV，
+  // 边缘内缩半尺寸图的 1 像素（原图 2 像素），切档无需重建已挂载的分片。
+  const du = 1 / (cols * 320)
+  const dv = 1 / (rows * 80)
 
   for (const [x, y, z, yaw, fw, fh, fd, aidx] of list) {
     const cell = ((aidx % total) + total) % total
@@ -657,7 +650,6 @@ function buildShopFascias(
     const row = Math.floor(cell / cols)
     const u0 = col / cols, u1 = (col + 1) / cols
     const v1 = 1 - row / rows, v0 = 1 - (row + 1) / rows
-    // 1-texel inset on front face prevents mipmap/bilinear neighbor-cell bleeding across atlas seams
     const fu0 = u0 + du, fu1 = u1 - du
     const fv0 = v0 + dv, fv1 = v1 - dv
     const bu0 = u0 + du * 2, bu1 = u0 + du * 4
@@ -680,7 +672,7 @@ function buildShopFascias(
   mesh.name = 'city-upgrade-shop-fascias'
   mesh.layers.set(MAIN_DETAIL_LAYER)
   mesh.userData.noShadowCast = true
-  return { mesh: freezeStatic(mesh), box: geom.boundingBox!.clone(), texSize: usedSize }
+  return { mesh: freezeStatic(mesh), box: geom.boundingBox!.clone() }
 }
 
 function buildShopBlades(
@@ -834,7 +826,7 @@ interface MountedShard {
   shard: CityUpgradeShard
   resolvedEaves: ResolvedEave[]
   group: THREE.Group
-  fascias: { mesh: THREE.Mesh; box: THREE.Box3; texSize: [number, number] } | null
+  fascias: { mesh: THREE.Mesh; box: THREE.Box3 } | null
   eavesWalls: { mesh: THREE.Mesh; box: THREE.Box3 } | null
   blades: { mesh: THREE.Mesh; box: THREE.Box3; texSize: [number, number] } | null
   acUnits: { mesh: THREE.InstancedMesh; box: THREE.Box3 } | null
@@ -856,25 +848,6 @@ export function mountCityUpgradeProps(scene: THREE.Scene) {
   const projScreen = new THREE.Matrix4()
   let lastRadius = -1
 
-  function rebuildMountedFascias(actualSize: [number, number]): void {
-    if (!shared || !mounted.size) return
-    const index = getCityUpgradeIndex()
-    const fasciaGrid: [number, number] = index?.fasciaGrid ?? [6, 16]
-    for (const entry of mounted.values()) {
-      if (!entry.fascias) continue
-      if (entry.fascias.texSize[0] === actualSize[0] && entry.fascias.texSize[1] === actualSize[1]) continue
-      const wasVisible = entry.fascias.mesh.visible
-      entry.group.remove(entry.fascias.mesh)
-      entry.fascias.mesh.geometry.dispose()
-      const next = buildShopFascias(entry.shard, shared.fasciaMat, fasciaGrid, actualSize)
-      entry.fascias = next
-      if (next) {
-        next.mesh.visible = wasVisible
-        entry.group.add(next.mesh)
-      }
-    }
-  }
-
   function rebuildMountedBlades(actualSize: [number, number]): void {
     if (!shared || !mounted.size) return
     const index = getCityUpgradeIndex()
@@ -895,7 +868,7 @@ export function mountCityUpgradeProps(scene: THREE.Scene) {
   }
 
   function ensureShared(): SharedResources {
-    return (shared ??= createSharedResources(rebuildMountedFascias, rebuildMountedBlades))
+    return (shared ??= createSharedResources(rebuildMountedBlades))
   }
 
   function mountShard(key: string, shard: CityUpgradeShard): void {
@@ -909,7 +882,7 @@ export function mountCityUpgradeProps(scene: THREE.Scene) {
     group.name = `city-upgrade-shard:${key}`
 
     const resolvedEaves = resolveShardEaves(shard)
-    const fascias = buildShopFascias(shard, res.fasciaMat, fasciaGrid, res.fasciaTexSize)
+    const fascias = buildShopFascias(shard, res.fasciaMat, fasciaGrid)
     const eavesWalls = buildEavesAndWalls(shard, resolvedEaves, res.eavesWallsMat)
     const blades = buildShopBlades(shard, resolvedEaves, res.bladeMat, bladeGrid, res.bladeTexSize)
     const acUnits = buildAcUnits(shard, resolvedEaves, res)
