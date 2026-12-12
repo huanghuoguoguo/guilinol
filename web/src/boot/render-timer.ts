@@ -12,7 +12,10 @@ export function renderTimer(gl: WebGL2RenderingContext, publish: (frame: number,
     begin() {
       if (gl.isContextLost()) return
       // 先轮询再检查容量，否则队满时无法恢复。
-      if (gl.getParameter(ext.GPU_DISJOINT_EXT)) clear()
+      if (gl.getParameter(ext.GPU_DISJOINT_EXT)) {
+        clear()
+        return
+      }
       while (pending.length && gl.getQueryParameter(pending[0].query, gl.QUERY_RESULT_AVAILABLE)) {
         const item = pending[0]
         pending.shift()

@@ -74,15 +74,23 @@ test('GPU 查询积压时限流，恢复后回填原帧号，丢弃 disjoint 结
   )
   gl.disjoint = true
   draw(10)
+  assert.equal(gl.made, 7)
+  assert.equal(gl.deleted, 7)
   gl.disjoint = false
   gl.busy = true
   draw(11)
-  assert.deepEqual(results.at(-1), [10, 8])
+  assert.equal(gl.made, 7)
+  gl.busy = false
+  draw(12)
+  gl.busy = true
+  draw(13)
+  assert.deepEqual(results.at(-1), [12, 8])
   assert.equal(results.length, 7)
   assert.equal(gl.deleted, 8)
   assert.equal(gl.made, 8)
   gl.lost = true
-  draw(12)
+  gl.busy = false
+  draw(14)
   assert.equal(gl.made, 8)
 })
 
@@ -125,10 +133,9 @@ test('帧间任务、成批资源、前后帧、迟到的 GPU 数据和后台空
   )
   const cpu = createSystemFrame()
   function frame(n, at) {
-    m.begin()
-    m.end(n)
+    m.measure(() => {})
     cpu[9] = n
-    m.record(n, at, cpu)
+    m.record(at, cpu)
   }
   frame(1, 100)
   emit.resource(
@@ -175,10 +182,25 @@ test('帧间任务、成批资源、前后帧、迟到的 GPU 数据和后台空
     })),
   )
   frame(5, 20100)
-  assert.deepEqual(m.report().stalls[1].overlap, [])
+  assert.equal(m.report().stalls[1].overlap.length, 2)
+  assert.doesNotMatch(JSON.stringify(m.report()), /private|https:/)
   m.pause()
   frame(6, 30000)
+  // 仅更新模拟时不产生样本。绘制或后续 UI 异常时，主循环清除未完成的查询。
+  m.record(30100, cpu)
+  assert.equal(m.summary().samples, 0)
+  assert.throws(
+    () =>
+      m.measure(() => {
+        throw new Error('draw failed')
+      }),
+    /draw failed/,
+  )
+  m.pause()
+  m.measure(() => {})
+  m.pause()
   frame(8, 40000)
+  assert.equal(m.summary().gpuMs, null)
   assert.equal(m.report().stalls.length, 2)
   for (let i = 9; i <= 41; i++) frame(i, 40000 + 100 * (i - 8))
   assert.equal(m.report().stalls.length, 30)

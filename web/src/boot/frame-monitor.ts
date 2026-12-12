@@ -33,7 +33,7 @@ function associate(s: Stall, e: Signal) {
   s.overlap.push(e)
 }
 
-// 只保留本站公开静态资源的文件名，丢弃查询串、完整 URL 和业务请求。
+// 只保留本站公开静态资源的文件名。其他请求只保留时间，不记录地址。
 function asset(url: string) {
   if (!url.startsWith(`${location.origin}/`)) return
   const path = url.slice(location.origin.length).split(/[?#]/, 1)[0]
@@ -59,7 +59,7 @@ export function createFrameMonitor(renderer: WebGLRenderer, stream: Stream) {
       for (const e of list.getEntries()) {
         if (type === 'resource') {
           const file = asset(e.name)
-          if (file) signal({type, file, startMs: e.startTime, endMs: e.startTime + e.duration})
+          signal({type, file, startMs: e.startTime, endMs: e.startTime + e.duration})
         } else if (type === 'longtask') signal({type, startMs: e.startTime, endMs: e.startTime + e.duration})
         else {
           const frame = e as PerformanceEntry & {scripts?: {sourceURL: string; startTime: number; duration: number}[]}
@@ -105,7 +105,22 @@ export function createFrameMonitor(renderer: WebGLRenderer, stream: Stream) {
   }
   const connect = () => renderTimer(renderer.getContext() as WebGL2RenderingContext, result)
   let timer = connect()
+  // 游戏帧号在异常后可能复用。每次尝试绘制都给出独立编号，按成功的绘制配对。
+  let attempt = 0
+  let drawn = 0
+  function measure(draw: () => void) {
+    const id = ++attempt
+    drawn = 0
+    timer?.begin()
+    try {
+      draw()
+      drawn = id
+    } finally {
+      timer?.end(id)
+    }
+  }
   function pause() {
+    drawn = 0
     previous.frame = 0
     lastGpuMs = null
     windowStats.reset()
@@ -145,7 +160,10 @@ export function createFrameMonitor(renderer: WebGLRenderer, stream: Stream) {
   function summary() {
     return {...windowStats.summary(), gpuMs: lastGpuMs}
   }
-  function record(frame: number, startMs: number, systems: SystemFrame) {
+  function record(startMs: number, systems: SystemFrame) {
+    if (!drawn) return
+    const frame = drawn
+    drawn = 0
     // 与 PerformanceObserver 一样按实际执行时间关联。回调排队时，rAF 时间戳可能早于执行起点。
     const intervalMs = startMs - previous.startMs
     const consecutive = previous.frame > 0 && previous.frame + 1 === frame && intervalMs > 0
@@ -173,8 +191,7 @@ export function createFrameMonitor(renderer: WebGLRenderer, stream: Stream) {
     }
   }
   return {
-    begin: () => timer?.begin(),
-    end: (frame: number) => timer?.end(frame),
+    measure,
     pause,
     dispose,
     record,

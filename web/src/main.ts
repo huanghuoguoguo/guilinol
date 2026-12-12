@@ -721,11 +721,7 @@ async function start(loader:FullLoader,creatorSpawn=false) {
         tickFarProps(camera.position)
       },
     },
-    render:{update(){
-      if(!frameMonitor || !playable || document.hidden){replayHost.render(draw);return}
-      frameMonitor.begin()
-      try{replayHost.render(draw)}finally{frameMonitor.end(frame+1)}
-    }},
+    render:{update(){replayHost.render(drawScene)}},
     ui:{update(dt){
       sum+=dt*1000
       if(sum>=400||frame===0){
@@ -745,6 +741,11 @@ async function start(loader:FullLoader,creatorSpawn=false) {
     world:()=>(manifest as {source_world?:{tag?:string}}).source_world?.tag??''})
   const systemPerf=createSystemPerf({params,gameLoop,systemFrame,renderer,stream})
   const frameMonitor=systemPerf.monitor
+  // 加速回放可能仅推进模拟。只有实际调用 draw 时才发起 GPU 查询。
+  const drawScene=frameMonitor?()=>{
+    if(playable&&!document.hidden)frameMonitor.measure(draw)
+    else draw()
+  }:draw
 
   playModules.configure({memory:()=>({geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,heapBytes:(performance as Performance&{memory?:{usedJSHeapSize:number}}).memory?.usedJSHeapSize})})
   let frameErrorReported=false
@@ -753,6 +754,7 @@ async function start(loader:FullLoader,creatorSpawn=false) {
     try{
       animateFrame(now)
     }catch(error){
+      frameMonitor?.pause()
       if(params.has('verify'))throw error
       if(!frameErrorReported){
         frameErrorReported=true
@@ -839,7 +841,7 @@ async function start(loader:FullLoader,creatorSpawn=false) {
     }
     if(elapsed>0&&!document.hidden){
       systemPerf.record(outdoorFrame,walkerPhysicsMs,streamMs,start)
-      if(playable)frameMonitor?.record(frame,start,systemFrame)
+      if(playable)frameMonitor?.record(start,systemFrame)
     }else frameMonitor?.pause()
     sampleFrame(elapsed,systemFrame)
   }
