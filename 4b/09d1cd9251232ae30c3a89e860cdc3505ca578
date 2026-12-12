@@ -1,0 +1,28 @@
+web/src/merryland/station-loading.test.mjs
+  s_bebc17947f87c3::t_07710d300eb635 35-39,48
+  s_bebc17947f87c3::t_be5eff2d2e1d9b 5,28-30,32-34,40-47
+  s_bebc17947f87c3::t_e981c6a553d818 31,49,51-52,57-59
+  s_bebc17947f87c3::t_e9fe307fde0bff 53-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4b09d1cd9251232ae30c3a89e860cdc3505ca578",
+  "prompts": {},
+  "sessions": {
+    "s_bebc17947f87c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269a9-960a-78f1-92bc-8ff43f7703e6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "huanghuoguoguo <60681390+huanghuoguoguo@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_07710d300eb635": 12,
+    "t_be5eff2d2e1d9b": 12,
+    "t_e981c6a553d818": 12,
+    "t_e9fe307fde0bff": 12
+  }
+}
