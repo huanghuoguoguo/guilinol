@@ -1,0 +1,32 @@
+docs/perf-budget.md
+  s_bebc17947f87c3::t_865c59e395aa79 176,179
+web/src/boot/render-timer.ts
+  s_bebc17947f87c3::t_865c59e395aa79 15-18
+web/src/boot/frame-monitor.ts
+  s_bebc17947f87c3::t_865c59e395aa79 36,62,108-121,123,163-166,194
+web/src/main.ts
+  s_bebc17947f87c3::t_865c59e395aa79 724,744-748,757,844
+scripts/test-frame-monitor.mjs
+  s_bebc17947f87c3::t_865c59e395aa79 77-78,82-87,92-93,136,138,185-186,189-191,199-201,203
+  s_bebc17947f87c3::t_2525fb36eec5c2 192-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02ba76dbe21d6f2c24e7575a90e770f155a5f9b7",
+  "prompts": {},
+  "sessions": {
+    "s_bebc17947f87c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269a9-960a-78f1-92bc-8ff43f7703e6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "huanghuoguoguo <60681390+huanghuoguoguo@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2525fb36eec5c2": 12,
+    "t_865c59e395aa79": 12
+  }
+}
