@@ -1,0 +1,42 @@
+web/src/merryland/park/index.ts
+  s_bebc17947f87c3::t_3c2643f92471d0 9-16
+web/src/merryland/merryland.test.mjs
+  s_bebc17947f87c3::t_8c15cbcea9ccb6 352
+web/src/merryland/station-loading.test.mjs
+  s_bebc17947f87c3::t_dcdc0966b2f9c4 11-17
+  s_bebc17947f87c3::t_8c15cbcea9ccb6 1-10,18-31,35-54
+  s_bebc17947f87c3::t_6f8e2b292060ee 32-34
+web/src/merryland/park/build.ts
+  s_bebc17947f87c3::t_171aa1f05d9fbf 17,20
+web/src/merryland/ARCHITECTURE.md
+  s_bebc17947f87c3::t_8c15cbcea9ccb6 373-375
+web/src/merryland/park/life/glol-people.ts
+  s_bebc17947f87c3::t_171aa1f05d9fbf 13
+web/src/merryland/park/core/types.ts
+  s_bebc17947f87c3::t_171aa1f05d9fbf 16-26
+web/src/merryland/runtime.ts
+  s_bebc17947f87c3::t_3c2643f92471d0 44,163-164,277-279,570-571,763,809,819,823,857,881,905,1167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7be54a270e5c33abdaaaea86decaaabef640d8d0",
+  "prompts": {},
+  "sessions": {
+    "s_bebc17947f87c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269a9-960a-78f1-92bc-8ff43f7703e6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "huanghuoguoguo <60681390+huanghuoguoguo@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_171aa1f05d9fbf": 9,
+    "t_3c2643f92471d0": 9,
+    "t_6f8e2b292060ee": 9,
+    "t_8c15cbcea9ccb6": 9,
+    "t_dcdc0966b2f9c4": 9
+  }
+}
